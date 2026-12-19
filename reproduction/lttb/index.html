@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chart.js LTTB sampling</title>
+  <style>
+    body { margin: 0; font: 15px system-ui, sans-serif; color: #202932; background: white; }
+    main { max-width: 720px; margin: auto; padding: 20px 24px; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    h1 { font-size: 18px; margin: 0; }
+    select { font: inherit; }
+    canvas { max-width: 100%; height: auto !important; }
+    @media (max-width: 550px) { header { display: block; } }
+    output { display: block; text-align: center; margin-top: 8px; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>100 readings with a single spike at x = 98</h1>
+    <label>LTTB samples
+      <select id="samples">
+        <option>12</option>
+        <option selected>13</option>
+        <option>14</option>
+      </select>
+    </label>
+  </header>
+  <canvas id="plot" width="720" height="288"></canvas>
+  <output id="result" aria-live="polite">Loading Chart.js...</output>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
+<script>
+  const data = Array.from({length: 100}, (_, x) => ({ x, y: x === 98 ? 10 : 0 }));
+  const samples = document.getElementById('samples');
+  const result = document.getElementById('result');
+  const chart = new Chart(document.getElementById('plot'), {
+    type: 'line',
+    data: {datasets: [{ data, borderColor: '#0868bf', pointBackgroundColor: '#0868bf', borderWidth: 2 }]},
+    options: {
+      animation: false,
+      responsive: false,
+      parsing: false,
+      scales: {
+        x: { type: 'linear', min: 0, max: 99 },
+        y: { min: -2, max: 12, ticks: { stepSize: 2 } }
+      },
+      plugins: {
+        legend: { display: false },
+        decimation: { enabled: true, algorithm: 'lttb', samples: 13, threshold: 50 }
+      }
+    }
+  });
+  function showMaximum() {
+    const points = chart.data.datasets[0].data;
+    result.value = 'Maximum plotted value = ' + Math.max(...points.map(p => p.y));
+  }
+  showMaximum();
+  samples.onchange = () => {
+    chart.options.plugins.decimation.samples = Number(samples.value);
+    chart.update();
+    showMaximum();
+  };
+</script>
+</body>
+</html>
